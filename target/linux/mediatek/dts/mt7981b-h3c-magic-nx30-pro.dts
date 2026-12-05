@@ -142,7 +142,8 @@
 
 			partition@580000 {
 				label = "ubi";
-				reg = <0x0580000 0x4000000>;
+				/* extends over the former pdt_data, pdt_data_1, exp and plugin partitions */
+				reg = <0x0580000 0x7280000>;
 				compatible = "linux,ubi";
 
 				volumes {
@@ -150,32 +151,6 @@
 						volname = "fit";
 					};
 				};
-			};
-
-			/* yaffs partition */
-			partition@4580000 {
-				label = "pdt_data";
-				reg = <0x4580000 0x0600000>;
-				read-only;
-			};
-
-			/* yaffs partition */
-			partition@4b80000 {
-				label = "pdt_data_1";
-				reg = <0x4b80000 0x0600000>;
-				read-only;
-			};
-
-			partition@5180000 {
-				label = "exp";
-				reg = <0x5180000 0x0100000>;
-				read-only;
-			};
-
-			partition@5280000 {
-				label = "plugin";
-				reg = <0x5280000 0x2580000>;
-				read-only;
 			};
 		};
 	};

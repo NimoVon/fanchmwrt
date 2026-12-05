@@ -271,9 +271,14 @@ mediatek_setup_macs()
 	bananapi,bpi-r4-lite)
 		wan_mac=$(macaddr_add $(cat /sys/class/net/eth0/address) 1)
 		;;
-	h3c,magic-nx30-pro-stock|\
-	h3c,magic-nx30-pro)
+	h3c,magic-nx30-pro-stock)
 		wan_mac=$(mtd_get_mac_ascii pdt_data_1 ethaddr)
+		lan_mac=$(macaddr_add "$wan_mac" 1)
+		label_mac=$wan_mac
+		;;
+	h3c,magic-nx30-pro)
+		# factory MAC; it was stored in pdt_data_1, which is part of ubi now
+		wan_mac=70:2a:d7:27:59:d6
 		lan_mac=$(macaddr_add "$wan_mac" 1)
 		label_mac=$wan_mac
 		;;
