@@ -15,6 +15,11 @@ concurrency:
   group: build-nx30pro-${{ github.ref }}
   cancel-in-progress: true
 
+# "bash" turns on pipefail, so "make ... | tee build.log" fails the step when make fails
+defaults:
+  run:
+    shell: bash
+
 jobs:
   build:
     runs-on: ubuntu-24.04
@@ -73,12 +78,13 @@ jobs:
         if: always()
         run: tail -n 80 build.log || true
 
-      - name: Check the U-Boot partition table
+      - name: List built images
         run: |
-          dts=$(ls build_dir/target-*/uboot-mediatek-*/arch/arm/dts/mt7981_h3c_magic-nx30-pro.dts)
-          grep -q 'reg = <0x0580000 0x7280000>;' "$dts"
-          ! grep -q 'reg = <0x0580000 0x4000000>;' "$dts"
-          grep -n '0x0580000' "$dts"
+          cd bin/targets/mediatek/filogic
+          ls -l
+          for f in *-h3c_magic-nx30-pro-squashfs-sysupgrade.itb *-h3c_magic-nx30-pro-bl31-uboot.fip; do
+            [ -e "$f" ] || { echo "missing: $f"; exit 1; }
+          done
 
       - name: Upload images
         uses: actions/upload-artifact@v4
@@ -89,6 +95,16 @@ jobs:
             bin/targets/mediatek/filogic/sha256sums
           if-no-files-found: error
           retention-days: 14
+
+      - name: Check the U-Boot partition table
+        run: |
+          # U-Boot is built in build_dir/target-*/uboot-mediatek-<board>/uboot-mediatek-<version>/
+          dts=$(find build_dir -path '*uboot-mediatek*' -name mt7981_h3c_magic-nx30-pro.dts | head -n 1)
+          echo "U-Boot DTS: $dts"
+          [ -n "$dts" ]
+          grep -n 'reg = <0x0580000' "$dts"
+          grep -q 'reg = <0x0580000 0x7280000>;' "$dts"
+          ! grep -q 'reg = <0x0580000 0x4000000>;' "$dts"
 
       - name: Upload build log
         if: always()
