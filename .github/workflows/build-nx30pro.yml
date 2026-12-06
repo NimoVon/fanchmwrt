@@ -96,15 +96,13 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
-      - name: Check the U-Boot partition table
+      - name: Check the partition table in the built files
         run: |
-          # U-Boot is built in build_dir/target-*/uboot-mediatek-<board>/uboot-mediatek-<version>/
-          dts=$(find build_dir -path '*uboot-mediatek*' -name mt7981_h3c_magic-nx30-pro.dts | head -n 1)
-          echo "U-Boot DTS: $dts"
-          [ -n "$dts" ]
-          grep -n 'reg = <0x0580000' "$dts"
-          grep -q 'reg = <0x0580000 0x7280000>;' "$dts"
-          ! grep -q 'reg = <0x0580000 0x4000000>;' "$dts"
+          # Reads the device tree out of the finished files: U-Boot and the kernel
+          # keep a partition table each, and both must carry the enlarged ubi.
+          python3 .github/scripts/fdt_ubi.py --expect 0x7280000 \
+            bin/targets/mediatek/filogic/*-h3c_magic-nx30-pro-bl31-uboot.fip \
+            bin/targets/mediatek/filogic/*-h3c_magic-nx30-pro-squashfs-sysupgrade.itb
 
       - name: Upload build log
         if: always()
@@ -114,5 +112,6 @@ jobs:
           path: |
             build.log
             .config
+          include-hidden-files: true
           if-no-files-found: ignore
           retention-days: 14
